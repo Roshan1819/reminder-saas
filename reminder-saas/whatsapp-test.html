@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clinic Reminder App</title>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        input, button {
+            width: 100%;
+            padding: 8px;
+            margin: 6px 0;
+        }
+        button {
+            cursor: pointer;
+        }
+        .hidden {
+            display: none;
+        }
+        .btn-whatsapp {
+            background: #25D366;
+            color: white;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<h2>🏥 Clinic Reminder App (Test UI)</h2>
+
+<!-- STEP 1 -->
+<div class="card">
+    <h3>Step 1️⃣ Create Appointment</h3>
+
+    <input id="businessId" value="6" placeholder="Business ID">
+    <input id="customerId" value="15" placeholder="Customer ID">
+
+    <small>⚠️ For testing, choose TODAY to see reminder immediately</small>
+
+    <input type="date" id="date">
+    <input type="time" id="time" value="11:00">
+
+    <button onclick="createAppointment()">Create Appointment</button>
+    <p id="status"></p>
+</div>
+
+<!-- STEP 2 -->
+<div class="card">
+    <h3>Step 2️⃣ Pending WhatsApp Reminders</h3>
+    <button onclick="loadReminders()">Refresh Reminders</button>
+    <div id="reminders"></div>
+</div>
+
+<script>
+    const BASE_URL = "http://localhost:8080";
+
+    function createAppointment() {
+        fetch(BASE_URL + "/api/appointments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                businessId: Number(document.getElementById("businessId").value),
+                customerId: Number(document.getElementById("customerId").value),
+                appointmentDate: document.getElementById("date").value,
+                appointmentTime: document.getElementById("time").value
+            })
+        })
+        .then(() => {
+            document.getElementById("status").innerText =
+                "✅ Appointment created. Now refresh reminders.";
+        });
+    }
+
+    function loadReminders() {
+        fetch(BASE_URL + "/api/reminders/pending")
+            .then(r => r.json())
+            .then(data => {
+                const div = document.getElementById("reminders");
+                div.innerHTML = "";
+
+                if (data.length === 0) {
+                    div.innerHTML =
+                        "<p>No reminders pending yet. (Check scheduled time)</p>";
+                    return;
+                }
+
+                data.forEach(r => {
+                    const box = document.createElement("div");
+                    box.className = "card";
+                    box.innerHTML = `
+                        <p><b>Patient:</b> ${r.phone}</p>
+                        <p>${r.message}</p>
+                        <button class="btn-whatsapp"
+                            onclick="sendWhatsapp(${r.id}, '${r.whatsappLink}')">
+                            📲 Send WhatsApp
+                        </button>
+                    `;
+                    div.appendChild(box);
+                });
+            });
+    }
+
+    function sendWhatsapp(id, link) {
+        window.open(link, "_blank");
+
+        fetch(BASE_URL + "/api/reminders/" + id + "/sent", {
+            method: "PUT"
+        }).then(loadReminders);
+    }
+</script>
+
+</body>
+</html>
